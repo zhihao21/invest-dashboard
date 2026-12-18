@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>投資儀表板</title>
-<meta name="claude:search" content="個人加密貨幣投資儀表板：白底乾淨版面，九個關注幣的互動 K 線(可縮放拖曳)，疊 EMA20/50/200、成交量、RSI 與 MACD，並附技術面分析、模型訊號卡與風險上限。">
+<meta name="claude:search" content="個人加密貨幣投資儀表板：白底乾淨版面，九個關注幣的互動 K 線(可縮放拖曳)，疊 5/10/20 日均線、波段高低點、趨勢線、壓力支撐區與黃金分割回撤，下方 MACD 與 KD，並附技術面分析、模型訊號卡與風險上限。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#121212;--mute:#5d6670;--line:#dde3e8;--pane:#eef3f6;--red:#e3120b;--slate:#2e6f8e;--up:#d6312b;--dn:#16935a}
@@ -24,7 +24,11 @@ h2{font:600 30px/1.1 "Source Serif 4",serif;margin:22px 0 6px}h3{font-size:16px;
 .ivs{display:flex;gap:6px}
 .px{font:700 28px/1.1 Inter,sans-serif}
 .leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}.leg i{display:inline-block;width:14px;height:3px;margin-right:4px;vertical-align:middle}
-#chart{height:440px}#rsi,#macd{height:120px;border-top:1px solid var(--line)}
+#chart{height:480px}#kd,#macd{height:110px;border-top:1px solid var(--line)}
+.kwrap{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:12px}.lv{font-size:13px;border-left:1px solid var(--line);padding-left:10px}.lv div{padding:4px 0;border-bottom:1px dashed var(--line)}.lv b{display:block;font-size:16px}.lv .ref{background:#fff4d6;padding:4px 6px}
+.dark{background:#0d1117;color:#e8ecf3;border-radius:6px;padding:12px}.dark .mute,.dark .leg{color:#aab3c0}.dark .lv{border-color:#2a3340}.dark .lv div{border-color:#2a3340}.dark .lv .ref{background:#4a3a12;color:#ffe2a0}.dark #kd,.dark #macd{border-color:#2a3340}
+.zr{color:#ff8a7a}.zs{color:#5fd6a0}.zf{color:#b9a0e6}
+@media(max-width:760px){.kwrap{grid-template-columns:1fr}.lv{border-left:0;padding-left:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
 .panel{background:var(--pane);padding:14px 16px;border-radius:4px}
 .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
@@ -39,7 +43,7 @@ ol.tl{padding-left:18px;margin:0;font-size:14px}ol.tl time{color:var(--mute);mar
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px;text-align:left}
 footer{border-top:1px solid var(--line);margin-top:30px;padding-top:10px}
 button:focus-visible{outline:2px solid var(--slate)}
-@media(max-width:600px){h2{font-size:24px}.today .act{font-size:34px}#chart{height:360px}}
+@media(max-width:600px){h2{font-size:24px}.today .act{font-size:34px}#chart{height:430px}}
 </style></head><body><main>
 <header><b><span class="tab"></span>投資儀表板</b><span id="stamp">載入中…</span></header>
 <section class="today"><div class="act">觀望</div><div><b>今天沒有模型買賣訊號。</b> Vega 和 Sirius v2 都還沒通過測試(目標 1/30 前可投入)。通過後這裡直接寫：買或賣、哪個幣、多少錢。下面的技術面分析只是市場描述，不是模型訊號。</div></section>
@@ -47,8 +51,9 @@ button:focus-visible{outline:2px solid var(--slate)}
 <div class="coins" id="coins"></div>
 <div class="bar"><div><span class="px" id="px"></span> <span id="chg"></span><div class="mute" id="sym"></div></div>
 <div class="ivs" id="ivs"><button data-iv="1d" class="on">日線</button><button data-iv="4h">4 小時</button></div></div>
-<div class="leg"><span><i style="background:#e3a008"></i>EMA20</span><span><i style="background:#2e6f8e"></i>EMA50</span><span><i style="background:#7b3fa0"></i>EMA200</span><span>雙指縮放、拖曳平移；點兩下回到最新</span></div>
-<div id="chart"></div><div class="mute">RSI(14)</div><div id="rsi"></div><div class="mute">MACD(12,26,9)</div><div id="macd"></div>
+<div class="dark"><div class="leg" id="leg"></div>
+<div class="kwrap"><div><div id="chart"></div><div class="mute" id="macdl">MACD(12,26,9)</div><div id="macd"></div><div class="mute" id="kdl">KD(9,3,3)</div><div id="kd"></div></div><div class="lv" id="lv"></div></div>
+<p class="mute">雙指縮放、拖曳平移；點兩下回到最新。波段高低點、趨勢線、壓力與支撐區都是依規則從近期 K 線自動估計的區域，黃金分割回撤取波段高低點計算，僅供參考。</p></div>
 <h2 id="anh">技術面分析</h2>
 <div class="grid"><div class="panel"><div class="kv" id="kv"></div></div><div class="panel"><ul class="an" id="an"></ul><p class="mute">依收盤價與上方指標自動整理，是市場描述，不是預測，也不是模型訊號。</p></div></div>
 <h2>模型訊號</h2><div class="grid" id="models"></div>
